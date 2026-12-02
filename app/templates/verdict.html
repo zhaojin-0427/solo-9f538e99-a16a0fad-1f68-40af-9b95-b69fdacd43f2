@@ -6,6 +6,13 @@
 <div class="panel locked">
   <h2 style="margin-top:0">最终认定（每卡仅确认一次）</h2>
   <p>确认时间：{{ verdict.confirmed_at }}</p>
+  <p><b>确认时的路线（站序）：</b>
+    {% for s in route %}<code>{{ loop.index }}:{{ s }}</code>{% if not loop.last %} → {% endif %}{% endfor %}
+    {% if verdict.course_version is not none %}<span class="muted">（路线版本 v{{ verdict.course_version }}）</span>{% endif %}
+  </p>
+  {% if not route_is_current %}
+    <div class="flash info">该卡确认后路线已变更。此页按<b>确认时</b>的站序展示裁决，不随现行路线改变。</div>
+  {% endif %}
   {% if backup %}
     <p>所用备份：<span class="tag backup">备份 #{{ backup.seq_no }}</span>
        站号 <b>{{ backup.station }}</b>，秒数 <b>{{ backup.seconds }}s</b>，
@@ -19,7 +26,7 @@
     {% for r in assignment %}
       <tr>
         <td>{{ loop.index }}</td>
-        <td>{{ r.station }}</td>
+        <td>{{ route[loop.index0] if loop.index0 < route|length else r.station }}</td>
         <td>#{{ r.id }}</td>
         <td><span class="tag {{ r.source }}">{{ '指卡' if r.source=='card' else '备份' }}</span></td>
         <td>{{ r.seq_no }}</td>

@@ -9,6 +9,9 @@
 <div class="panel">
   <b>路线：</b>
   {% for s in route %}<code>{{ loop.index }}:{{ s }}</code>{% if not loop.last %} → {% endif %}{% endfor %}
+  {% if verdict and not route_is_current %}
+    <p class="muted">以上为<b>确认时</b>的站序（确认后路线已变更，既有裁决不随路线改变）。</p>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -22,6 +25,10 @@
        · 仅凭指卡认定
      {% endif %}
   </p>
+  {% if not route_is_current %}
+    <div class="flash info">该卡确认后路线已变更；下表按<b>确认时</b>的站序展示。
+      当前路线见 <a href="{{ url_for('main.course_edit') }}">路线设置</a>。</div>
+  {% endif %}
   <table>
     <thead><tr><th>站次</th><th>要求站号</th><th>采用读数</th><th>来源</th><th>编号</th><th>秒数</th></tr></thead>
     <tbody>
@@ -102,11 +109,14 @@
 {% if role != 'referee' %}
   <div class="flash info">你当前是读卡员身份，可录入与核对；确认操作请点击右上角切换为<b>裁判</b>。</div>
 {% endif %}
+<p class="muted">本页核对基于路线版本 <code>v{{ route_version }}</code>。若保存页面之后路线被改过，
+确认会退回并提示重新核对；读卡员可继续补录，裁判无需等待换线结束。</p>
 
 <div class="panel">
   {% if finger_ok %}
     <p>✅ 仅凭指卡读数即可按时间严格递增认定整条路线（多余读数自动跳过）。</p>
     <form method="post" action="{{ url_for('main.adjudicate', card_no=card_no) }}">
+      <input type="hidden" name="course_version" value="{{ route_version }}">
       <button class="green" type="submit" {% if role!='referee' %}disabled{% endif %}>裁判确认（纯指卡）</button>
     </form>
   {% else %}
@@ -123,6 +133,7 @@
           <td>第 {{ s.position }} 站次</td>
           <td>
             <form class="inline" method="post" action="{{ url_for('main.adjudicate', card_no=card_no) }}">
+              <input type="hidden" name="course_version" value="{{ route_version }}">
               <input type="hidden" name="backup_id" value="{{ s.backup.id }}">
               <input type="hidden" name="position" value="{{ s.position }}">
               <button class="green" type="submit" {% if role!='referee' %}disabled{% endif %}>选此项确认</button>

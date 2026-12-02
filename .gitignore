@@ -6,3 +6,4 @@ data/
 *.db
 *.db-wal
 *.db-shm
+smoke-data/

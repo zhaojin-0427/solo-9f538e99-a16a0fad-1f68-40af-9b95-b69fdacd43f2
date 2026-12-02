@@ -9,6 +9,7 @@ services:
       DATABASE_PATH: /data/judging.db
       SECRET_KEY: change-me-in-production
     volumes:
+      # 沿用原有命名卷：升级时应用会在启动时幂等迁移，不丢历史裁决
       - judging-data:/data
     restart: unless-stopped
 

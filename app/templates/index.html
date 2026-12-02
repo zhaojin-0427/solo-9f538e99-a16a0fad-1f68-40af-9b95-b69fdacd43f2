@@ -12,7 +12,8 @@
         {% if not loop.last %} → {% endif %}
       {% endfor %}
     </p>
-    <p class="muted">共 {{ route|length }} 个站次，重复站号表示重过同站。</p>
+    <p class="muted">共 {{ route|length }} 个站次，重复站号表示重过同站。
+      路线版本 <code>v{{ route_version }}</code>；已确认卡按各自确认时的站序留痕。</p>
   {% else %}
     <p class="muted">尚未设置路线，请先到 <a href="{{ url_for('main.course_edit') }}">路线设置</a> 录入站号顺序。</p>
   {% endif %}
