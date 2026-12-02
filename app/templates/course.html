@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}路线设置{% endblock %}
+{% block body %}
+<h1>路线设置</h1>
+<div class="panel">
+  <form method="post">
+    <label for="stations"><b>站号顺序</b>（用空格或逗号分隔，允许同一站号重复出现）</label>
+    <p><input id="stations" name="stations" style="width:100%"
+              placeholder="例如：31 32 31 33 34"
+              value="{{ route | join(' ') }}"></p>
+    <p class="muted">第 n 个输入即第 n 站次要求的站号；重过同站直接重复写即可。保存会整体替换原路线。</p>
+    <button type="submit">保存路线</button>
+  </form>
+</div>
+{% if route %}
+<h2>当前路线</h2>
+<table>
+  <thead><tr><th>站次</th><th>站号</th></tr></thead>
+  <tbody>
+  {% for s in route %}
+    <tr><td>{{ loop.index }}</td><td>{{ s }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

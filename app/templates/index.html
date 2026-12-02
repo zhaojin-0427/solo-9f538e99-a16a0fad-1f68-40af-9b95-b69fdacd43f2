@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}补判台首页{% endblock %}
+{% block body %}
+<h1>补判台首页</h1>
+
+<div class="panel">
+  <h2 style="margin-top:0">当前路线（站号顺序）</h2>
+  {% if route %}
+    <p>
+      {% for s in route %}
+        <code>{{ loop.index }}: {{ s }}</code>
+        {% if not loop.last %} → {% endif %}
+      {% endfor %}
+    </p>
+    <p class="muted">共 {{ route|length }} 个站次，重复站号表示重过同站。</p>
+  {% else %}
+    <p class="muted">尚未设置路线，请先到 <a href="{{ url_for('main.course_edit') }}">路线设置</a> 录入站号顺序。</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">新建指卡</h2>
+  <form method="post" action="{{ url_for('main.create_card') }}">
+    <input name="card_no" placeholder="卡号，如 1024" required>
+    <button type="submit">建卡</button>
+  </form>
+</div>
+
+<h2>指卡一览</h2>
+<table>
+  <thead><tr><th>卡号</th><th>读数条数</th><th>裁决状态</th><th>所用备份 / 站次</th><th>操作</th></tr></thead>
+  <tbody>
+  {% for c in cards %}
+    <tr>
+      <td><b>{{ c.card_no }}</b></td>
+      <td>{{ c.reading_count }}</td>
+      <td>
+        {% if c.confirmed_at %}<span class="tag confirm">已确认</span>
+        <span class="muted">{{ c.confirmed_at }}</span>
+        {% else %}<span class="muted">待裁决</span>{% endif %}
+      </td>
+      <td>
+        {% if c.confirmed_at %}
+          {% if c.backup_station %}备份站号 {{ c.backup_station }}，补第 {{ c.filled_position }} 站次
+          {% else %}无（纯指卡）{% endif %}
+        {% else %}—{% endif %}
+      </td>
+      <td>
+        <a class="btn" href="{{ url_for('main.card_detail', card_no=c.card_no) }}">补判页</a>
+        {% if c.confirmed_at %}
+          <a class="btn gray" href="{{ url_for('main.verdict_view', card_no=c.card_no) }}">裁决留痕</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">还没有指卡。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>最近裁决日志</h2>
+<table>
+  <thead><tr><th>时间</th><th>卡号</th><th>动作</th><th>原因</th></tr></thead>
+  <tbody>
+  {% for l in logs %}
+    <tr>
+      <td class="muted">{{ l.created_at }}</td>
+      <td>{{ l.card_no }}</td>
+      <td><span class="tag {{ l.action }}">{{ '确认' if l.action=='confirm' else '退回' }}</span></td>
+      <td>{{ l.reason }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">暂无日志。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

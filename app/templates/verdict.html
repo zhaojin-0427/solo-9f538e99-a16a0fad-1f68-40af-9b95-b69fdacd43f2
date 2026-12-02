@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}指卡 {{ card_no }} 裁决留痕{% endblock %}
+{% block body %}
+<h1>指卡 {{ card_no }} 的裁决留痕</h1>
+
+<div class="panel locked">
+  <h2 style="margin-top:0">最终认定（每卡仅确认一次）</h2>
+  <p>确认时间：{{ verdict.confirmed_at }}</p>
+  {% if backup %}
+    <p>所用备份：<span class="tag backup">备份 #{{ backup.seq_no }}</span>
+       站号 <b>{{ backup.station }}</b>，秒数 <b>{{ backup.seconds }}s</b>，
+       补在第 <b>{{ verdict.filled_position }}</b> 站次。</p>
+  {% else %}
+    <p>未使用备份，全部站次由指卡读数认定。</p>
+  {% endif %}
+  <table>
+    <thead><tr><th>站次</th><th>要求站号</th><th>采用读数</th><th>来源</th><th>编号</th><th>秒数</th></tr></thead>
+    <tbody>
+    {% for r in assignment %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ r.station }}</td>
+        <td>#{{ r.id }}</td>
+        <td><span class="tag {{ r.source }}">{{ '指卡' if r.source=='card' else '备份' }}</span></td>
+        <td>{{ r.seq_no }}</td>
+        <td>{{ r.seconds }}s</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>本卡裁决操作日志</h2>
+<table>
+  <thead><tr><th>时间</th><th>动作</th><th>原因</th></tr></thead>
+  <tbody>
+  {% for l in logs %}
+    <tr>
+      <td class="muted">{{ l.created_at }}</td>
+      <td><span class="tag {{ l.action }}">{{ '确认' if l.action=='confirm' else '退回' }}</span></td>
+      <td>{{ l.reason }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p><a href="{{ url_for('main.card_detail', card_no=card_no) }}">← 回补判页</a></p>
+{% endblock %}

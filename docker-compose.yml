@@ -1,0 +1,16 @@
+services:
+  judging:
+    build: .
+    image: orienteering-judging:latest
+    container_name: orienteering-judging
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_PATH: /data/judging.db
+      SECRET_KEY: change-me-in-production
+    volumes:
+      - judging-data:/data
+    restart: unless-stopped
+
+volumes:
+  judging-data:

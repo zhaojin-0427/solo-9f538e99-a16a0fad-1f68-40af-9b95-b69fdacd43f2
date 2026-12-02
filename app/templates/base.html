@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}定向赛补判{% endblock %}</title>
+  <style>
+    :root { --line:#d0d7de; --bg:#f6f8fa; --blue:#0969da; --red:#cf222e; --green:#1a7f37; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif; color:#1f2328; }
+    header { background:#24292f; color:#fff; padding:10px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+    header a { color:#fff; text-decoration:none; font-weight:600; }
+    header .spacer { flex:1; }
+    main { max-width:1080px; margin:24px auto; padding:0 16px; }
+    h1 { font-size:22px; } h2 { font-size:17px; margin-top:28px; }
+    table { border-collapse:collapse; width:100%; margin:8px 0; background:#fff; }
+    th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; font-size:14px; }
+    th { background:var(--bg); }
+    form.inline { display:inline; }
+    input,textarea,select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; font-size:14px; font-family:inherit; }
+    textarea { width:100%; min-height:90px; }
+    button,.btn { background:var(--blue); color:#fff; border:0; border-radius:6px; padding:7px 14px; font-size:14px; cursor:pointer; text-decoration:none; display:inline-block; }
+    button.gray { background:#57606a; }
+    button.green { background:var(--green); }
+    .flash { padding:10px 14px; border-radius:6px; margin:8px 0; font-size:14px; }
+    .flash.error { background:#ffebe9; color:var(--red); border:1px solid #ffabaf; }
+    .flash.ok { background:#dafbe1; color:var(--green); border:1px solid #aceebb; }
+    .flash.info { background:#ddf4ff; color:var(--blue); border:1px solid #b6e3ff; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin:14px 0; }
+    .locked { background:#fff8c5; border:1px solid #eac54f; }
+    .muted { color:#656d76; font-size:13px; }
+    .tag { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; }
+    .tag.card { background:#ddf4ff; color:var(--blue); }
+    .tag.backup { background:#fff1e5; color:#bc4c00; }
+    .tag.confirm { background:#dafbe1; color:var(--green); }
+    .tag.reject { background:#ffebe9; color:var(--red); }
+    code { background:var(--bg); padding:1px 5px; border-radius:4px; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="{{ url_for('main.index') }}">🧭 定向赛补判台</a>
+  <a href="{{ url_for('main.course_edit') }}">路线设置</a>
+  <span class="spacer"></span>
+  <span>当前身份：<b>{{ role | role_cn }}</b></span>
+  <form class="inline" method="post" action="{{ url_for('main.switch_role', role='reader' if role=='referee' else 'referee') }}">
+    <button class="gray" type="submit">切换为{{ '读卡员' if role=='referee' else '裁判' }}</button>
+  </form>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash {{ category }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

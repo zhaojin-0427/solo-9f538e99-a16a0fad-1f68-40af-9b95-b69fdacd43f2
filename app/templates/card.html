@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}指卡 {{ card_no }} 补判{% endblock %}
+{% block body %}
+<h1>指卡 {{ card_no }} 的补判页</h1>
+
+{% if not route %}
+  <div class="flash error">尚未设置路线，请先到 <a href="{{ url_for('main.course_edit') }}">路线设置</a> 录入站号顺序。</div>
+{% else %}
+<div class="panel">
+  <b>路线：</b>
+  {% for s in route %}<code>{{ loop.index }}:{{ s }}</code>{% if not loop.last %} → {% endif %}{% endfor %}
+</div>
+{% endif %}
+
+{% if verdict %}
+<div class="panel locked">
+  <h2 style="margin-top:0">✅ 已确认（每卡仅一次，锁定）</h2>
+  <p>确认时间：{{ verdict.confirmed_at }}
+     {% if verdict.selected_backup_id %}
+       · 使用备份补在第 <b>{{ verdict.filled_position }}</b> 站次
+     {% else %}
+       · 仅凭指卡认定
+     {% endif %}
+  </p>
+  <table>
+    <thead><tr><th>站次</th><th>要求站号</th><th>采用读数</th><th>来源</th><th>编号</th><th>秒数</th></tr></thead>
+    <tbody>
+    {% for r in assignment %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ route[loop.index0] }}</td>
+        <td>#{{ r.id }}</td>
+        <td><span class="tag {{ r.source }}">{{ '指卡' if r.source=='card' else '备份' }}</span></td>
+        <td>{{ r.seq_no }}</td>
+        <td>{{ r.seconds }}s</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if skipped %}
+  <p class="muted">被跳过的多余读数（{{ skipped|length }} 条）：
+    {% for r in skipped %}
+      <span class="tag {{ r.source }}">{{ '指卡' if r.source=='card' else '备份' }}#{{ r.seq_no }} 站{{ r.station }}@{{ r.seconds }}s</span>
+    {% endfor %}
+  </p>
+  {% endif %}
+  <a class="btn gray" href="{{ url_for('main.verdict_view', card_no=card_no) }}">查看裁决留痕</a>
+</div>
+{% endif %}
+
+<h2>① 读卡员录入读数</h2>
+<p class="muted">每条读数带编号（自动递增）、站号、发令后秒数。两种来源分别录入；多余读数之后可跳过。读卡员补录后，裁判区会按数据库最新读数重新核算。</p>
+
+<div class="panel">
+  <h3 style="margin-top:0"><span class="tag card">指卡</span> 读数（{{ card_readings|length }} 条）</h3>
+  <form method="post" action="{{ url_for('main.add_reading', card_no=card_no) }}">
+    <input type="hidden" name="source" value="card">
+    <input name="station" placeholder="站号">
+    <input name="seconds" placeholder="发令后秒数" type="number" min="0">
+    <button type="submit">加一条</button>
+  </form>
+  <form method="post" action="{{ url_for('main.add_reading', card_no=card_no) }}" style="margin-top:8px">
+    <input type="hidden" name="source" value="card">
+    <textarea name="bulk" placeholder="批量录入，每行一条：站号 秒数&#10;31 102&#10;32 155"></textarea>
+    <button type="submit">批量录入</button>
+  </form>
+  <table>
+    <thead><tr><th>编号</th><th>站号</th><th>秒数</th><th>入库时间</th></tr></thead>
+    <tbody>
+    {% for r in card_readings %}
+      <tr><td>{{ r.seq_no }}</td><td>{{ r.station }}</td><td>{{ r.seconds }}s</td><td class="muted">{{ r.created_at }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">暂无指卡读数。</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h3 style="margin-top:0"><span class="tag backup">站点备份</span> 读数（{{ backup_readings|length }} 条）</h3>
+  <form method="post" action="{{ url_for('main.add_reading', card_no=card_no) }}">
+    <input type="hidden" name="source" value="backup">
+    <input name="station" placeholder="站号">
+    <input name="seconds" placeholder="发令后秒数" type="number" min="0">
+    <button type="submit">加一条</button>
+  </form>
+  <form method="post" action="{{ url_for('main.add_reading', card_no=card_no) }}" style="margin-top:8px">
+    <input type="hidden" name="source" value="backup">
+    <textarea name="bulk" placeholder="批量录入，每行一条：站号 秒数&#10;31 102&#10;33 260"></textarea>
+    <button type="submit">批量录入</button>
+  </form>
+  <table>
+    <thead><tr><th>编号</th><th>站号</th><th>秒数</th><th>入库时间</th></tr></thead>
+    <tbody>
+    {% for r in backup_readings %}
+      <tr><td>{{ r.seq_no }}</td><td>{{ r.station }}</td><td>{{ r.seconds }}s</td><td class="muted">{{ r.created_at }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">暂无备份读数。</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if not verdict and route %}
+<h2>② 裁判核对与确认</h2>
+{% if role != 'referee' %}
+  <div class="flash info">你当前是读卡员身份，可录入与核对；确认操作请点击右上角切换为<b>裁判</b>。</div>
+{% endif %}
+
+<div class="panel">
+  {% if finger_ok %}
+    <p>✅ 仅凭指卡读数即可按时间严格递增认定整条路线（多余读数自动跳过）。</p>
+    <form method="post" action="{{ url_for('main.adjudicate', card_no=card_no) }}">
+      <button class="green" type="submit" {% if role!='referee' %}disabled{% endif %}>裁判确认（纯指卡）</button>
+    </form>
+  {% else %}
+    <p>❌ 仅凭指卡凑不齐路线。下列是<b>单条即可补齐</b>的站点备份及可补站次（已按最新读数核算）：</p>
+    {% if suggestions %}
+    <table>
+      <thead><tr><th>备份读数</th><th>站号</th><th>秒数</th><th>可补站次</th><th>确认</th></tr></thead>
+      <tbody>
+      {% for s in suggestions %}
+        <tr>
+          <td>备份 #{{ s.backup.seq_no }}（id {{ s.backup.id }}）</td>
+          <td>{{ s.backup.station }}</td>
+          <td>{{ s.backup.seconds }}s</td>
+          <td>第 {{ s.position }} 站次</td>
+          <td>
+            <form class="inline" method="post" action="{{ url_for('main.adjudicate', card_no=card_no) }}">
+              <input type="hidden" name="backup_id" value="{{ s.backup.id }}">
+              <input type="hidden" name="position" value="{{ s.position }}">
+              <button class="green" type="submit" {% if role!='referee' %}disabled{% endif %}>选此项确认</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="flash error">没有任何单条备份能补齐当前路线：可能缺备份、时间无法严格递增，或读卡员补录后原选项已失效。退回，等待补录。</div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
+<p><a href="{{ url_for('main.index') }}">← 返回首页</a></p>
+{% endblock %}
